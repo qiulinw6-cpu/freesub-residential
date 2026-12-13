@@ -1,0 +1,47 @@
+name: update-jia-kuan
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml requests
+      - name: Merge residential nodes
+        run: |
+          python - <<'PY'
+          import requests, yaml, sys
+          url = 'https://raw.githubusercontent.com/lucas8864/freesub/main/output/clash.yaml'
+          try:
+              r = requests.get(url, timeout=30)
+              r.raise_for_status()
+              d = yaml.safe_load(r.text)
+          except Exception as e:
+              print('upstream fetch failed, keep last good:', e); sys.exit(0)
+          nodes = [p for p in (d or {}).get('proxies', []) if '家宽' in str(p.get('name',''))]
+          if not nodes:
+              print('no residential nodes upstream, keep last good'); sys.exit(0)
+          names = [p['name'] for p in nodes]
+          cfg = {'proxies': nodes,
+                 'proxy-groups': [
+                   {'name':'家宽自动','type':'url-test','proxies':names,'url':'http://www.gstatic.com/generate_204','interval':300},
+                   {'name':'家宽手动','type':'select','proxies':['家宽自动']+names}],
+                 'rules':['MATCH,家宽手动']}
+          out = yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False)
+          open('clash.yaml','w',encoding='utf-8').write(out)
+          print('merged', len(nodes), 'nodes:', names)
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add clash.yaml
+          git diff --cached --quiet || git commit -m 'update residential nodes'
+          git push
