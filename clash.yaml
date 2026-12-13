@@ -1,0 +1,38 @@
+proxies:
+- name: 🇹🇷 土耳其 (Turkey) 01 (移动家宽)
+  server: 188.132.174.106
+  port: 443
+  udp: true
+  type: vless
+  uuid: 45e66283-51ea-4184-8104-bef27b73b989
+  flow: xtls-rprx-vision
+  tls: true
+  reality-opts:
+    public-key: oRR27NrdJGzUePePlioVeOrSjROlwzTDIqORVGZm4jY
+    short-id: 35743ad235e9b7aa
+  servername: 6eceedt.tr2.safetunn.shop
+  client-fingerprint: firefox
+- name: 🇹🇼 中国台湾 (Taiwan) 02 (家宽)
+  server: mfjh645drfj1dr6j5.df6h451rh.xin
+  port: 443
+  udp: true
+  type: anytls
+  password: 0324fbc29561
+  sni: px.ads.linkedin.com
+  skip-cert-verify: true
+proxy-groups:
+- name: 家宽自动
+  type: url-test
+  proxies:
+  - 🇹🇷 土耳其 (Turkey) 01 (移动家宽)
+  - 🇹🇼 中国台湾 (Taiwan) 02 (家宽)
+  url: http://www.gstatic.com/generate_204
+  interval: 300
+- name: 家宽手动
+  type: select
+  proxies:
+  - 家宽自动
+  - 🇹🇷 土耳其 (Turkey) 01 (移动家宽)
+  - 🇹🇼 中国台湾 (Taiwan) 02 (家宽)
+rules:
+- MATCH,家宽手动
